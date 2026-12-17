@@ -1,0 +1,19 @@
+[
+  {
+    "id": "user-admin",
+    "name": "Admin",
+    "username": "admin",
+    "role": "Admin",
+    "status": "Active",
+    "passwordHash": "pbkdf2$120000$ctas-default-admin$666af66bf6765ef0d17638bae117886b33bdd72e0489c65117a58956dd56da51"
+  },
+  {
+    "id": "user-1783695609074-477af6",
+    "name": "dandy",
+    "username": "dandy",
+    "role": "Admin",
+    "status": "Active",
+    "passwordHash": "pbkdf2$120000$58d7ce23f78ff21b961098493c4a78ba$adf5c08ffc17ba0ad7b812fcadb1134a72eb9de02121ab85af78663368c83a63",
+    "pinCode": "1234"
+  }
+]

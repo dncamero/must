@@ -1,0 +1,78 @@
+{
+  "name": "tews-sms-desktop",
+  "version": "1.0.0",
+  "description": "TEWS SMS Desktop Controller for the Android SMS gateway.",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check electron/main.js && node --check electron/preload.js && node --check app.js",
+    "dist": "electron-builder --win nsis portable",
+    "pack": "electron-builder --dir"
+  },
+  "build": {
+    "appId": "ph.gov.ctas.smsdesktop",
+    "productName": "CTAS SMS Desktop",
+    "artifactName": "${productName}-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "app.js",
+      "index.html",
+      "styles.css",
+      "assets/**/*",
+      "config.json",
+      "DEPLOYMENT.md",
+      "INSTALLATION_GUIDE.md",
+      "contacts_provinces.xlsx",
+      "vendor/**/*",
+      "package.json",
+      "!android_gateway_v2/**/*",
+      "!TEWS-SMS-Gateway-Android8plus-debug.apk",
+      "!dist/**/*",
+      "!**/*.map"
+    ],
+    "extraResources": [
+      {
+        "from": "platform-tools",
+        "to": "platform-tools"
+      },
+      {
+        "from": "contacts_provinces.xlsx",
+        "to": "contacts_provinces.xlsx"
+      },
+      {
+        "from": "assets/stations_seed.json",
+        "to": "assets/stations_seed.json"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "icon": "assets/app-icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "artifactName": "${productName}-${version}-${arch}-Setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-${arch}-Portable.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^42.3.3",
+    "electron-builder": "^26.15.3"
+  },
+  "dependencies": {
+    "unzipper": "^0.12.5"
+  }
+}

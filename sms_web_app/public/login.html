@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CTAS MUST Login</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f3f7fc;
+        --panel: #ffffff;
+        --navy: #071e3d;
+        --navy-2: #0b2e59;
+        --blue: #1769d2;
+        --button: #1f62c4;
+        --button-dark: #174f9e;
+        --text: #13233a;
+        --muted: #627089;
+        --border: #d6e0ec;
+        --error: #c73535;
+        --white: #ffffff;
+        --focus: 0 0 0 4px rgba(23, 105, 210, 0.18);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        min-width: 320px;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        overflow-x: hidden;
+        background:
+          radial-gradient(circle at 18% 10%, rgba(23, 105, 210, 0.12), transparent 28rem),
+          radial-gradient(circle at 84% 86%, rgba(11, 46, 89, 0.09), transparent 30rem),
+          var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", Roboto, Arial, sans-serif;
+        letter-spacing: 0;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      input:focus-visible {
+        outline: none;
+        box-shadow: var(--focus);
+      }
+
+      .page {
+        width: min(800px, calc(100vw - 40px));
+      }
+
+      .login-card {
+        display: grid;
+        grid-template-columns: 54% 46%;
+        height: 460px;
+        max-height: calc(100vh - 64px);
+        min-height: 440px;
+        overflow: hidden;
+        border: 1px solid rgba(214, 224, 236, 0.88);
+        border-radius: 20px;
+        background: var(--panel);
+        box-shadow: 0 24px 64px rgba(19, 35, 58, 0.15);
+      }
+
+      .brand-panel {
+        position: relative;
+        display: block;
+        padding: 28px;
+        overflow: hidden;
+        color: var(--white);
+        background: var(--navy);
+      }
+
+      .brand-art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      .form-panel {
+        display: grid;
+        align-content: center;
+        padding: 32px;
+      }
+
+      .security-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+        color: var(--button-dark);
+        font-size: 11px;
+        font-weight: 850;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .security-label svg {
+        color: var(--blue);
+      }
+
+      h2 {
+        margin-bottom: 6px;
+        color: var(--text);
+        font-size: 26px;
+        line-height: 1.08;
+        font-weight: 850;
+      }
+
+      .form-intro {
+        margin-bottom: 18px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .field {
+        margin-bottom: 12px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--text);
+        font-size: 10px;
+        font-weight: 850;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .input-wrap {
+        position: relative;
+      }
+
+      .input-icon {
+        position: absolute;
+        left: 18px;
+        top: 50%;
+        width: 18px;
+        height: 18px;
+        color: #526279;
+        transform: translateY(-50%);
+        pointer-events: none;
+      }
+
+      input[type="text"],
+      input[type="password"] {
+        width: 100%;
+        height: 40px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0 44px 0 46px;
+        color: var(--text);
+        background: #ffffff;
+        font-size: 13px;
+        outline: none;
+        transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+      }
+
+      input:hover {
+        border-color: #b9c8d9;
+      }
+
+      input:focus {
+        border-color: var(--blue);
+      }
+
+      input[aria-invalid="true"] {
+        border-color: var(--error);
+      }
+
+      .password-toggle {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 10px;
+        color: #526279;
+        background: transparent;
+        transform: translateY(-50%);
+      }
+
+      .password-toggle:hover {
+        color: var(--button-dark);
+        background: #eef5ff;
+      }
+
+      .support-row {
+        margin: 0 0 14px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .primary-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 40px;
+        border: 0;
+        border-radius: 12px;
+        color: #ffffff;
+        background: linear-gradient(180deg, #2373df, var(--button));
+        box-shadow: 0 12px 24px rgba(31, 98, 196, 0.2);
+        font-size: 13px;
+        font-weight: 850;
+        transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+      }
+
+      .primary-button:hover {
+        background: linear-gradient(180deg, #1f68cd, var(--button-dark));
+      }
+
+      .primary-button:active {
+        transform: translateY(1px);
+        box-shadow: 0 8px 18px rgba(31, 98, 196, 0.18);
+      }
+
+      .primary-button:disabled {
+        cursor: wait;
+        opacity: 0.72;
+        transform: none;
+      }
+
+      .spinner {
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(255, 255, 255, 0.42);
+        border-top-color: #ffffff;
+        border-radius: 50%;
+        animation: spin 780ms linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .alert {
+        /* Keep failed-login feedback from changing the centered form's height. */
+        min-height: calc(2em * 1.35);
+        margin-top: 16px;
+        color: var(--error);
+        font-weight: 750;
+        line-height: 1.35;
+      }
+
+      .admin-note {
+        margin-top: 20px;
+        padding: 11px 13px;
+        border-radius: 12px;
+        color: #263a54;
+        background: #f4f7fb;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .footer {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+      }
+
+      .footer span {
+        white-space: nowrap;
+      }
+
+      @media (max-width: 760px) {
+        body {
+          padding: 16px;
+        }
+
+        .login-card {
+          grid-template-columns: minmax(270px, 54%) minmax(310px, 46%);
+        }
+
+        .brand-panel {
+          padding: 24px;
+        }
+
+        .form-panel {
+          padding: 28px;
+        }
+
+        h2 {
+          font-size: 24px;
+        }
+
+        .form-intro {
+          font-size: 12px;
+        }
+      }
+
+      @media (max-width: 650px) {
+        body {
+          display: block;
+          padding: 12px;
+        }
+
+        .page {
+          width: calc(100vw - 24px);
+        }
+
+        .login-card {
+          grid-template-columns: 1fr;
+          height: auto;
+          max-height: none;
+          min-height: 0;
+          border-radius: 24px;
+        }
+
+        .brand-panel {
+          min-height: 170px;
+          padding: 0;
+        }
+
+        .brand-art {
+          object-position: top center;
+        }
+
+        .form-panel {
+          padding: 30px 22px 26px;
+        }
+
+        h2 {
+          font-size: 28px;
+        }
+
+        .form-intro {
+          margin-bottom: 26px;
+          font-size: 16px;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+          height: 44px;
+          font-size: 16px;
+        }
+
+        .primary-button,
+        .password-toggle {
+          min-height: 44px;
+        }
+
+        .footer {
+          flex-wrap: wrap;
+        }
+      }
+
+      @media (max-width: 360px) {
+        body {
+          padding: 10px;
+        }
+
+        .brand-panel,
+        .form-panel {
+          padding-left: 18px;
+          padding-right: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="login-card" aria-label="CTAS MUST authorized login">
+        <aside class="brand-panel" aria-label="CTAS MUST information">
+          <img class="brand-art" src="/assets/ctas-login-brand-panel.png" alt="" />
+          <div class="sr-only">
+            <h1><span>CTAS</span> MUST</h1>
+            <p class="system-name">Community Tsunami Alerting Station<br />Multi-Station Triggering (MuST) System</p>
+            <p class="brand-description">Secure local access for monitoring and triggering community tsunami alerting stations.</p>
+          </div>
+        </aside>
+
+        <section class="form-panel" aria-labelledby="login-title">
+          <p class="security-label">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V7l8-4z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9a2 2 0 0 1 4 0v2"/></svg>
+            Authorized Access
+          </p>
+          <h2 id="login-title">DRC Watchstander Login</h2>
+          <p class="form-intro">Sign in using your authorized account to continue.</p>
+
+          <form id="loginForm" autocomplete="off" novalidate>
+            <div class="field">
+              <label for="username">Username</label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+                <input id="username" name="username" type="text" autocomplete="username" placeholder="Enter username" aria-describedby="loginAlert" required />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="password">Password</label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <input id="password" name="password" type="password" autocomplete="off" placeholder="Enter password" aria-describedby="loginAlert" required />
+                <button id="togglePassword" class="password-toggle" type="button" aria-label="Show password">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <p class="support-row">Need access? Contact the system administrator.</p>
+
+            <button id="loginButton" class="primary-button" type="submit">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+              <span>Sign In</span>
+            </button>
+
+            <div id="loginAlert" class="alert" role="alert" aria-live="polite"></div>
+          </form>
+
+          <p class="admin-note">Access is restricted to authorized personnel only.</p>
+        </section>
+      </section>
+
+      <footer class="footer">
+        <span id="footerYear"></span>
+        <span>DOST-PHIVOLCS | Community Tsunami Alerting Station</span>
+        <span id="footerVersion"></span>
+      </footer>
+    </main>
+
+    <script>
+      const LoginForm = document.getElementById("loginForm");
+      const PrimaryButton = document.getElementById("loginButton");
+      const LoginAlert = document.getElementById("loginAlert");
+      const FormField = {
+        username: document.getElementById("username"),
+        password: document.getElementById("password"),
+      };
+      const PasswordField = {
+        input: FormField.password,
+        toggle: document.getElementById("togglePassword"),
+      };
+
+      const genericLoginError = "Unable to sign in. Please verify your credentials and try again.";
+
+      function setInvalidState(isInvalid) {
+        Object.values(FormField).forEach((field) => {
+          field.setAttribute("aria-invalid", String(isInvalid));
+        });
+      }
+
+      function setLoginAlert(message) {
+        LoginAlert.textContent = message || "";
+        setInvalidState(Boolean(message));
+      }
+
+      function setButtonLoading(isLoading) {
+        PrimaryButton.disabled = isLoading;
+        PrimaryButton.innerHTML = isLoading
+          ? '<span class="spinner" aria-hidden="true"></span><span>Signing In</span>'
+          : '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span>Sign In</span>';
+      }
+
+      PasswordField.toggle.addEventListener("click", () => {
+        const shouldShow = PasswordField.input.type === "password";
+        PasswordField.input.type = shouldShow ? "text" : "password";
+        PasswordField.toggle.setAttribute("aria-label", shouldShow ? "Hide password" : "Show password");
+        PasswordField.input.focus();
+      });
+
+      LoginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (PrimaryButton.disabled) return;
+        setLoginAlert("");
+
+        if (!FormField.username.value.trim() || !FormField.password.value) {
+          setLoginAlert(genericLoginError);
+          return;
+        }
+
+        setButtonLoading(true);
+        try {
+          const response = await fetch("/api/auth/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: FormField.username.value,
+              password: FormField.password.value,
+            }),
+          });
+          const payload = await response.json();
+          if (!payload.ok) {
+            setLoginAlert(payload.status === "LOGIN_LOCKED" ? payload.detail : genericLoginError);
+            return;
+          }
+          window.location.href = "/";
+        } catch (error) {
+          setLoginAlert("Unable to reach the CTAS MUST server. Please try again.");
+        } finally {
+          setButtonLoading(false);
+        }
+      });
+
+      async function loadFooterInfo() {
+        document.getElementById("footerYear").textContent = `© ${new Date().getFullYear()}`;
+        try {
+          const response = await fetch("/api/config", { credentials: "same-origin" });
+          const payload = await response.json();
+          const version = payload?.config?.aboutVersion;
+          if (version) {
+            document.getElementById("footerVersion").textContent = `| ${version}`;
+          }
+        } catch {
+          document.getElementById("footerVersion").textContent = "";
+        }
+      }
+
+      loadFooterInfo();
+    </script>
+  </body>
+</html>

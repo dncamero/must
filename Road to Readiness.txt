@@ -1,0 +1,25 @@
+The fastest way to raise the readiness score is to focus on safety and access control before adding more features.
+Remove all default passwords, PINs, and gateway tokens. Generate unique secrets during setup and require password changes on first use.
+
+Secure activation authority. Only authorized Admin/Watchstander accounts should activate CTAS. Use real password hashes, server-side permission checks, and re-enter password before activation.
+
+Lock down the web app. Disable public registration, enforce roles in every API endpoint, use HTTPS for LAN access, and do not use JSON files as the operational database.
+
+Upgrade the database design. Keep desktop SQLite for now, but add migrations, indexes, unique constraints, message-attempt history, reliable backups, and append-only audit history.
+
+Make gateway status truthful. Separate Queued, Accepted by Android, Sent to network, Delivered, Failed, and Unknown. A phone accepting an SMS is not the same as the CTAS receiving it.
+
+Make Android Gateway V2 persistent. Convert it to a foreground service with boot recovery, health monitoring, battery-management guidance, and selected-SIM support.
+
+Add automated tests. Prioritize activation authorization, password lockout, SMS retry/outbox behavior, inbox duplicate handling, station imports, gateway failure, and recovery after restart.
+
+Implement structured logs and protected audit export. Record each critical action with user, device, timestamp, station, command, result, and correlation ID. Rotate logs and keep protected backups.
+
+Establish release discipline. Signed Windows installer and Android APK, versioned database migrations, dependency scans, release notes, rollback procedure, and a deployment checklist.
+
+For the web/LAN version, move toward a proper backend: PostgreSQL, centralized authentication, permission-based API, job queue, HTTPS reverse proxy, and multi-gateway support.
+
+My recommended order is:
+Phase 1: items 1-3. This should raise government readiness from roughly 30 to 50-55.
+Phase 2: items 4-7. This can bring it to 65-75 for a controlled single-agency deployment.
+Phase 3: items 8-10 plus an independent security review. This is the path toward 80+ commercial/government readiness.

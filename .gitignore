@@ -1,0 +1,17 @@
+node_modules/
+dist/
+out/
+
+# Sensitive CTAS operational data — never commit or publish
+contacts_provinces.xlsx
+contacts_provinces.csv
+contacts_provinces_old.xlsx
+checked_stations_contacts.xlsx
+contacts.json
+*.db
+*.db-shm
+*.db-wal
+backups/
+config.json
+*.apk
+*.aab

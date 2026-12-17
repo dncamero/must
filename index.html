@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SMS-Based CTAS Activation Module</title>
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
+    <link rel="stylesheet" href="styles.css?v=20260704-modern-ui">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <img class="brand-logo" src="assets/dost-phivolcs-logo.svg" alt="DOST-PHIVOLCS logo">
+          <div>
+            <h1>CTAS Multi-Station Triggering System</h1>
+            <p>Community Tsunami Alerting Station</p>
+          </div>
+        </div>
+        <div class="top-status" aria-label="System status">
+          <span class="status-pill neutral" id="phone-status"><span></span>Phone Unknown</span>
+          <span class="status-pill neutral" id="gateway-status"><span></span>Gateway Unknown</span>
+          <span class="operator-chip" id="session-status">Guest access</span>
+          <label class="operator-chip" id="operator-profile" hidden>User Profile<select id="operator-select"><option>Admin</option></select></label>
+          <button class="secondary-button" id="session-login" type="button">Log in</button>
+          <button class="secondary-button" id="session-logout" type="button" hidden>Log out</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar" aria-label="Primary navigation">
+          <button class="nav-item active" data-screen="send" type="button">
+            <span class="nav-icon">✉</span>Activate CTAS
+          </button>
+          <button class="nav-item" data-screen="dashboard" type="button">
+            <span class="nav-icon">⌂</span>Dashboard
+          </button>
+          <button class="nav-item" data-screen="inbox" type="button">
+            <span class="nav-icon">▣</span>Inbox
+          </button>
+          <button class="nav-item" data-screen="outbox" type="button">
+            <span class="nav-icon"></span>Outbox
+          </button>
+          <button class="nav-item" data-screen="contacts" type="button">
+            <span class="nav-icon">☷</span>Stations
+          </button>
+          <button class="nav-item" data-screen="slms-data" type="button" hidden>
+            <span class="nav-icon"></span>SLMS Data
+          </button>
+          <button class="nav-item" data-screen="map" type="button">
+            <span class="nav-icon"></span>Map
+          </button>
+          <button class="nav-item" data-screen="logs" type="button" hidden>
+            <span class="nav-icon">≡</span>Message Logs
+          </button>
+          <button class="nav-item" data-screen="conversations" type="button" hidden>
+            <span class="nav-icon"></span>Stations Logs
+          </button>
+          <button class="nav-item" data-screen="templates" type="button" hidden>
+            <span class="nav-icon">▤</span>Templates
+          </button>
+          <button class="nav-item" data-screen="audit" type="button" hidden>
+            <span class="nav-icon"></span>Audit
+          </button>
+          <button class="nav-item" data-screen="diagnostics" type="button" hidden>
+            <span class="nav-icon"></span>Diagnostics
+          </button>
+          <button class="nav-item" data-screen="settings" type="button" hidden>
+            <span class="nav-icon">⚙</span>Settings
+          </button>
+          <button class="nav-item" data-screen="about" type="button" hidden>
+            <span class="nav-icon"></span>About
+          </button>
+        </aside>
+
+        <main class="main-panel">
+          <section class="screen" id="dashboard">
+            <div class="screen-head">
+              <div>
+                <h2>Dashboard</h2>
+                <p>Operational status and recent SMS activity at a glance.</p>
+              </div>
+            </div>
+
+            <div class="metric-grid">
+              <article class="metric-card">
+                <span class="metric-label">Phone</span>
+                <strong id="metric-phone">Unknown</strong>
+                <small id="metric-phone-detail">USB ADB</small>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">SIM</span>
+                <strong id="metric-gateway">Unknown</strong>
+                <small id="metric-gateway-detail">Android gateway</small>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">SMS Sent Today</span>
+                <strong id="metric-sent-today">0</strong>
+                <small id="metric-sent-detail">No sent messages today</small>
+              </article>
+              <article class="metric-card alert">
+                <span class="metric-label">Failed SMS</span>
+                <strong id="metric-failed-sms">0</strong>
+                <small>Needs review</small>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Pending</span>
+                <strong id="metric-pending-sms">0</strong>
+                <small>Queued for retry</small>
+              </article>
+              <article class="metric-card">
+                <span class="metric-label">Battery</span>
+                <strong id="metric-battery">Unknown</strong>
+                <small id="metric-battery-detail">Phone battery</small>
+              </article>
+            </div>
+
+            <div class="detail-grid">
+              <section class="panel">
+                <h3>Recent SMS Activity</h3>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Time</th><th>Recipient</th><th>Status</th><th>Type</th></tr>
+                    </thead>
+                    <tbody id="recent-logs-table-body">
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="screen active" id="send">
+            <div class="screen-head">
+              <div>
+                <h2>Activate CTAS</h2>
+                <p>Prepare and send a gateway message.</p>
+              </div>
+            </div>
+
+            <div class="activate-layout">
+              <form class="form-panel" id="sms-form">
+                <fieldset class="segmented">
+                  <legend>Recipient Type</legend>
+                  <label><input type="radio" name="recipientType" value="activate" checked>ACTIVATE</label>
+                  <label><input type="radio" name="recipientType" value="deactivate">DEACTIVATE</label>
+                  <label><input type="radio" name="recipientType" value="commands">OTHER TEWS COMMANDS</label>
+                </fieldset>
+
+                <label class="field">
+                  <span>CTAS Stations</span>
+                  <div class="contact-add-row">
+                    <div class="recipient-search-wrap">
+                      <input id="recipient-contact-search" type="text" placeholder="Search station, province, municipality, or region" autocomplete="off">
+                      <div class="recipient-search-results" id="recipient-stations" hidden></div>
+                    </div>
+                    <button class="secondary-button advisory-generate-button" id="parse-advisory-button" type="button">Load Provinces</button>
+                  </div>
+                  <small class="inline-help">Search a station, province, municipality, or region to add recipients, or click <strong>Load Provinces</strong> to load CTAS stations from the latest PHIVOLCS tsunami warning.</small>
+                  <div class="selected-recipients" id="selected-recipient-contacts"></div>
+                </label>
+
+                <label class="field">
+                  <span>Recipient CTAS Stations Number</span>
+                  <textarea id="recipient" rows="2"></textarea>
+                  <small id="recipient-help">Search by station, Province / HUC / ICC, municipality, or region, or enter numbers separated by comma.</small>
+                </label>
+
+                <label class="field">
+                  <span>Message Template</span>
+                  <select id="template-select">
+                    <option value="">Select template</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Message</span>
+                  <textarea id="message" rows="7" maxlength="480"></textarea>
+                  <small id="message-mode-help">Activate CTAS uses each station's Activate Command automatically.</small>
+                </label>
+
+                <div class="form-footer">
+                  <span id="char-count">82 / 480</span>
+                  <div class="button-row">
+                    <button class="secondary-button" id="preview-button" type="button">Preview</button>
+                    <button class="secondary-button" id="clear-button" type="button">Clear</button>
+                    <button class="primary-button" id="send-submit-button" type="submit">ACTIVATE</button>
+                  </div>
+                </div>
+                <div class="send-progress" id="send-progress" hidden></div>
+              </form>
+
+              <section class="panel warning-operation-panel">
+                <div class="dashboard-alert-head"><div><span class="metric-label">Latest Tsunami Warning Information</span><p class="panel-description">This section displays the latest PHIVOLCS tsunami information associated with a tsunami warning.</p><h3 id="dashboard-warning-status">Not checked</h3></div><span class="status-dot" id="dashboard-warning-dot"></span></div>
+                <div class="earthquake-facts warning-facts">
+                  <div><span>Date / Time</span><strong id="dashboard-warning-datetime">—</strong></div>
+                  <div><span>Magnitude</span><strong id="dashboard-warning-magnitude">—</strong></div>
+                  <div><span>Depth</span><strong id="dashboard-warning-depth">—</strong></div>
+                  <div class="fact-location"><span>Location</span><strong id="dashboard-warning-location">—</strong></div>
+                </div>
+                <div class="warning-province-box">
+                  <p id="dashboard-warning-detail">Load the latest PHIVOLCS warning to view affected provinces.</p>
+                  <span class="warning-province-label">Affected CTAS Provinces</span>
+                  <div class="dashboard-province-list" id="dashboard-warning-provinces"></div>
+                </div>
+              </section>
+
+              <section class="panel advisory-operation-panel">
+                <div class="dashboard-alert-head"><div><span class="metric-label">Latest Tsunami Information</span><p class="panel-description">This section displays the latest tsunami information issued by PHIVOLCS.</p><h3 id="dashboard-advisory-status">Not checked</h3></div></div>
+                <div class="earthquake-facts" id="dashboard-advisory-detail">
+                  <div><span>Date / Time</span><strong id="dashboard-advisory-datetime">—</strong></div>
+                  <div><span>Magnitude</span><strong id="dashboard-advisory-magnitude">—</strong></div>
+                  <div><span>Depth</span><strong id="dashboard-advisory-depth">—</strong></div>
+                  <div class="fact-location"><span>Location</span><strong id="dashboard-advisory-location">—</strong></div>
+                </div>
+              </section>
+
+              <div class="activate-refresh-row">
+                <button class="secondary-button" id="refresh-status" type="button">Refresh</button>
+              </div>
+
+              <aside class="panel activate-map-panel">
+                <div class="activate-map-head">
+                  <div>
+                    <h3>Selected Area Map</h3>
+                    <p id="activate-map-summary">Select CTAS stations to view highlighted areas.</p>
+                  </div>
+                </div>
+                <div class="activate-mini-map" id="activate-mini-map"></div>
+                <div class="activate-map-legend">
+                  <span><i class="legend-province"></i>Province / HUC / ICC</span>
+                  <span><i class="legend-municipality"></i>Municipality/City</span>
+                  <span><i class="legend-station"></i>Station</span>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <section class="screen" id="contacts">
+            <div class="screen-head">
+              <div>
+                <h2>Stations</h2>
+                <p>Manage station recipient records and groups.</p>
+              </div>
+              <div class="button-row">
+                <button class="secondary-button" id="import-stations-csv" type="button">Import CSV</button>
+                <button class="secondary-button" id="export-stations-csv" type="button">Export CSV</button>
+                <button class="primary-button" id="add-contact" type="button">+ Add</button>
+              </div>
+            </div>
+
+            <div class="filters">
+              <label>Search<input id="contact-search" type="search" placeholder="station / Province / HUC / ICC / region / number"></label>
+              <label>Activate Command<select id="contact-group-filter"><option>All</option><option>ALARM EWST ON</option><option>ALARM EWST 1</option></select></label>
+              <label>Province / HUC / ICC<select id="contact-station-filter"><option>All</option></select></label>
+              <label>Region<select id="contact-region-filter"><option>All</option></select></label>
+            </div>
+
+            <section class="panel import-report-panel" id="station-import-report" hidden>
+              <h3>Import Validation Report</h3>
+              <div id="station-import-report-body"></div>
+            </section>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Station Name</th><th>Phone Number</th><th>Province / HUC / ICC</th><th>Region</th><th>Municipality</th><th>Activate Command</th><th>Deactivate Command</th><th>Latitude</th><th>Longitude</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody id="contacts-table-body">
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="screen" id="slms-data">
+            <div class="screen-head">
+              <div><h2>SLMS Data</h2><p>Water level readings extracted from received inbox messages. Reading time is taken from the station message.</p></div>
+              <div class="button-row slms-toolbar">
+                <button class="secondary-button" id="slms-refresh" type="button">Refresh Data</button>
+                <label class="slms-export-label" for="slms-export-format">Export format
+                  <select id="slms-export-format"><option value="csv">CSV · Filtered table</option><option value="png">PNG · Station chart</option><option value="pdf">PDF · Filtered table</option></select>
+                </label>
+                <button class="primary-button" id="slms-export" type="button">Export Data</button>
+              </div>
+            </div>
+            <div class="filters">
+              <label>Station / sender<input id="slms-search" type="search" placeholder="Station name or phone number"></label>
+              <label>Reading date from<input id="slms-from" type="date"></label>
+              <label>Reading date to<input id="slms-to" type="date"></label>
+            </div>
+            <section class="panel slms-chart-panel" aria-labelledby="slms-chart-title">
+              <div class="slms-chart-header"><div><h3 id="slms-chart-title">Water Level</h3><p class="section-note">Actual readings · hourly timeline · meters</p></div><div class="slms-chart-controls"><label>Chart period<select id="slms-chart-period"><option value="custom">Custom date</option><option value="3">Last 3 hours</option><option value="6">Last 6 hours</option><option value="12">Last 12 hours</option><option value="24">Last 24 hours</option><option value="168">Last 7 days</option></select></label><label>Chart station<select id="slms-chart-station"><option value="">Select a station</option></select></label></div></div>
+              <div id="slms-chart-custom-dates" class="slms-chart-custom-dates"><label>Chart date from<input id="slms-chart-from" type="date"></label><label>Chart date to<input id="slms-chart-to" type="date"></label><span>Uses reading dates; the filters above also apply.</span></div>
+              <div id="slms-chart-summary" class="slms-chart-summary" hidden><div><span>Latest reading</span><strong id="slms-chart-latest"></strong><small id="slms-chart-latest-time"></small></div><div><span>Lowest in range</span><strong id="slms-chart-low"></strong></div><div><span>Highest in range</span><strong id="slms-chart-high"></strong></div><div><span>Readings shown</span><strong id="slms-chart-total"></strong></div></div>
+              <p class="section-note" id="slms-chart-message" role="status">Select a station to view its water level readings.</p>
+              <div class="slms-chart-scroll" tabindex="0" aria-label="Water level chart; scroll horizontally for more hours"><svg id="slms-chart" class="slms-chart" viewBox="0 0 1000 330" role="img" aria-label="Water level in meters by reading date and time" hidden></svg></div>
+              <div id="slms-chart-tooltip" class="slms-chart-tooltip" role="tooltip" hidden><strong id="slms-tooltip-level"></strong><span id="slms-tooltip-time"></span></div>
+              <p id="slms-chart-note" class="section-note" hidden>Hover or focus a point for details · Scroll for more hours · Gaps over 2 hours are not connected</p>
+            </section>
+            <div class="table-pager"><span id="slms-count" aria-live="polite"></span><div class="table-pager-controls"><button class="secondary-button" id="slms-prev" type="button">Newer</button><button class="secondary-button" id="slms-next" type="button">Older</button></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Reading Date / Time</th><th>Station</th><th>Water Level (m)</th><th>Battery</th><th>Battery Boost</th><th>Dry</th><th>Wet 1</th><th>Wet 2</th><th>Wet 3</th><th>Page</th><th>SMS Received</th><th>Original Message</th></tr></thead><tbody id="slms-table-body"></tbody></table></div>
+            <p class="section-note">0 = Not activated; 1 = Activated. Invalid or incomplete messages are not shown. Refresh Inbox to retrieve new messages from the gateway.</p>
+          </section>
+
+          <section class="screen" id="map">
+            <div class="screen-head">
+              <div>
+                <h2>Station Map</h2>
+                <p>Visual scan of CTAS stations with latitude and longitude.</p>
+              </div>
+            </div>
+
+            <div class="station-map-layout">
+              <section class="panel station-map-panel">
+                <h3>Philippines Station Plot</h3>
+                <div class="filters map-search">
+                  <label>Search
+                    <input id="station-map-search" type="search" placeholder="station / Province / HUC / ICC / region / number" autocomplete="off">
+                  </label>
+                  <div class="map-search-results" id="station-map-stations" hidden></div>
+                </div>
+                <p class="map-summary" id="station-map-summary">Loading station coordinates...</p>
+                <div class="station-map" id="station-map"></div>
+              </section>
+              <section class="panel">
+                <h3>Map Records</h3>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Station</th><th>Province / HUC / ICC</th><th>Region</th><th>Latitude</th><th>Longitude</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="station-map-table-body"></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="screen" id="conversations">
+            <div class="screen-head">
+              <div>
+                <h2>Stations Logs</h2>
+                <p>Review sent commands, delivery records, and received replies per station.</p>
+              </div>
+              <div class="button-row">
+                <button class="secondary-button" id="refresh-delivery-statuses" type="button">Refresh Delivery</button>
+                <button class="secondary-button" id="export-incident-report" type="button">Export Incident Report</button>
+                <button class="secondary-button" id="export-logs-csv" type="button">Export CSV</button>
+              </div>
+            </div>
+
+            <div class="station-log-tabs settings-tabs" role="tablist" aria-label="Station logs sections">
+              <button class="settings-tab active" data-station-log-tab="sms-history" type="button" role="tab" aria-selected="true">SMS Logs</button>
+              <button class="settings-tab" data-station-log-tab="station-history" type="button" role="tab" aria-selected="false">Station History</button>
+              <button class="settings-tab" data-station-log-tab="audit-trail" type="button" role="tab" aria-selected="false">Audit Trail</button>
+            </div>
+
+            <div class="station-log-panels settings-tab-panels">
+              <section class="settings-tab-panel active" data-station-log-panel="sms-history">
+                <div class="filters logs-filter">
+                  <label>Date From<input id="log-date-from" type="date"></label>
+                  <label>Date To<input id="log-date-to" type="date"></label>
+                  <label>Status<select id="log-status-filter"><option>All</option><option>Queued</option><option>Sent</option><option>Delivered</option><option>Failed</option><option>Gateway Error</option><option>Timeout</option></select></label>
+                  <label>Search<input id="log-search" type="search" placeholder="recipient / message / status"></label>
+                </div>
+                <div class="table-pager">
+                  <button class="secondary-button" id="logs-prev-page" type="button">Newer</button>
+                  <span id="logs-page-info">Showing latest logs</span>
+                  <button class="secondary-button" id="logs-next-page" type="button">Older</button>
+                </div>
+
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Request ID</th><th>Date/Time</th><th>Recipient</th><th>Message</th><th>Type</th><th>Status</th><th>Delivery</th><th>Sent By</th><th>Device</th></tr>
+                    </thead>
+                    <tbody id="logs-table-body">
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="settings-tab-panel" data-station-log-panel="station-history">
+                <div class="filters logs-filter">
+                  <label>Station<select id="conversation-station"></select></label>
+                  <button class="secondary-button filter-action" id="refresh-conversation" type="button">Refresh</button>
+                </div>
+
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Date/Time</th><th>Type</th><th>Message</th><th>Status</th><th>Detail</th><th>Operator</th></tr>
+                    </thead>
+                    <tbody id="conversation-table-body"></tbody>
+                  </table>
+                </div>
+              </section>
+              <section class="settings-tab-panel" data-station-log-panel="audit-trail">
+                <p class="section-note">Existing audit records are shown here. Older records may not contain previous values; new manual edits include changed fields.</p>
+                <div class="filters logs-filter">
+                  <label>Activity<select id="audit-activity"><option value="stations">Station changes</option><option value="all">All audit activities</option></select></label>
+                  <label>Search<input id="audit-search" type="search" placeholder="operator / action / station / detail"></label>
+                  <button class="secondary-button filter-action" id="refresh-audit" type="button">Refresh</button>
+                </div>
+                <div class="table-pager"><button class="secondary-button" id="audit-prev-page" type="button">Newer</button><span id="audit-page-info">Loading audit records</span><button class="secondary-button" id="audit-next-page" type="button">Older</button></div>
+                <div class="table-wrap"><table><thead><tr><th>Date/Time</th><th>Action</th><th>Operator</th><th>Target</th><th>Detail</th></tr></thead><tbody id="audit-table-body"></tbody></table></div>
+              </section>
+            </div>
+          </section>
+
+          <section class="screen" id="inbox">
+            <div class="screen-head">
+              <div>
+                <h2>Inbox</h2>
+                <p>Received replies from Gateway V2 matched to CTAS stations.</p>
+              </div>
+            </div>
+
+            <div class="filters logs-filter">
+              <label>Status<select id="inbox-status-filter"><option>All</option><option>Unread</option><option>Read</option></select></label>
+              <label>Search<input id="inbox-search" type="search" placeholder="station / Province / HUC / ICC / region / number / message"></label>
+            </div>
+            <div class="table-pager">
+              <div class="table-pager-actions">
+                <button class="secondary-button" id="refresh-inbox" type="button">Sync Inbox</button>
+                <button class="secondary-button" id="delete-all-inbox" type="button">Delete All</button>
+              </div>
+              <div class="table-pager-controls">
+                <button class="secondary-button" id="inbox-prev-page" type="button">Newer</button>
+                <span id="inbox-page-info">Showing latest Inbox</span>
+                <button class="secondary-button" id="inbox-next-page" type="button">Older</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Received</th><th>Station</th><th>Sender</th><th>Province / HUC / ICC</th><th>Region</th><th>Message</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody id="inbox-table-body">
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="screen" id="outbox">
+            <div class="screen-head">
+              <div>
+                <h2>Outbox</h2>
+                <p>Review pending, failed, and cancelled SMS messages before they become logs.</p>
+              </div>
+              <div class="button-row">
+                <label class="toggle-control"><input id="auto-retry-toggle" type="checkbox"> Auto retry</label>
+                <button class="secondary-button" id="retry-all-failed" type="button">Retry All Failed</button>
+                <button class="secondary-button" id="refresh-outbox" type="button">Refresh</button>
+              </div>
+            </div>
+
+            <div class="filters logs-filter">
+              <label>Status<select id="outbox-status-filter"><option>All</option><option>Pending</option><option>Sending</option><option>Failed</option><option>Cancelled</option></select></label>
+              <label>Search<input id="outbox-search" type="search" placeholder="recipient / message / error"></label>
+            </div>
+            <div class="table-pager">
+              <button class="secondary-button" id="outbox-prev-page" type="button">Newer</button>
+              <span id="outbox-page-info">Showing latest Outbox</span>
+              <button class="secondary-button" id="outbox-next-page" type="button">Older</button>
+            </div>
+            <div class="bulk-toolbar">
+              <span id="outbox-selected-count">0 selected</span>
+              <button class="secondary-button" id="retry-selected-outbox" type="button">Retry Selected</button>
+              <button class="secondary-button" id="cancel-selected-outbox" type="button">Cancel Selected</button>
+              <button class="secondary-button danger-button" id="delete-selected-outbox" type="button">Delete Selected</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th><input id="outbox-select-all" type="checkbox" aria-label="Select all visible Outbox messages"></th><th>Date/Time</th><th>Recipient</th><th>Message</th><th>Status</th><th>Attempts</th><th>Last Error</th><th>Action</th></tr>
+                </thead>
+                <tbody id="outbox-table-body">
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="screen" id="templates">
+            <div class="screen-head">
+              <div>
+                <h2>Message Templates</h2>
+                <p>Reusable emergency and system messages.</p>
+              </div>
+              <div class="button-row">
+                <button class="secondary-button" id="import-templates-csv" type="button">Import CSV</button>
+                <button class="secondary-button" id="export-templates-csv" type="button">Export CSV</button>
+              </div>
+            </div>
+
+            <section class="panel template-settings-panel">
+              <h3>Message Template Settings</h3>
+              <form class="form-panel compact" id="template-settings-form">
+                <label class="field">
+                  <span>Template</span>
+                  <select id="settings-template-select"></select>
+                </label>
+                <input id="settings-template-id" type="hidden">
+                <label class="field">
+                  <span>Template Name</span>
+                  <input id="settings-template-name" placeholder="Template name">
+                </label>
+                <label class="field">
+                  <span>Message</span>
+                  <textarea id="settings-template-message" rows="5" placeholder="Message text"></textarea>
+                </label>
+                <div class="button-row">
+                  <button class="secondary-button" id="new-template" type="button">New Template</button>
+                  <button class="secondary-button danger-button" id="delete-template" type="button">Delete Template</button>
+                  <button class="primary-button" id="save-template" type="submit">Save Template</button>
+                </div>
+              </form>
+            </section>
+          </section>
+
+          <section class="screen" id="diagnostics">
+            <div class="screen-head">
+              <div>
+                <h2>Gateway Diagnostics</h2>
+                <p>Connection, forwarding, database, and gateway health details.</p>
+              </div>
+              <button class="secondary-button" id="refresh-diagnostics" type="button">Refresh Diagnostics</button>
+            </div>
+
+            <div class="metric-grid">
+              <article class="metric-card"><span class="metric-label">ADB</span><strong id="diag-adb">Unknown</strong><small id="diag-adb-detail">USB connection</small></article>
+              <article class="metric-card"><span class="metric-label">Gateway</span><strong id="diag-gateway">Unknown</strong><small id="diag-gateway-detail">Gateway health</small></article>
+              <article class="metric-card"><span class="metric-label">Inbox</span><strong id="diag-inbox">0</strong><small id="diag-inbox-detail">Received messages</small></article>
+              <article class="metric-card"><span class="metric-label">Outbox</span><strong id="diag-outbox">0</strong><small id="diag-outbox-detail">Pending storage</small></article>
+            </div>
+
+            <section class="panel">
+              <h3>System Details</h3>
+              <dl class="detail-list">
+                <div><dt>Gateway Type</dt><dd id="diag-gateway-mode">Unknown</dd></div>
+                <div><dt>Forwarded Port</dt><dd id="diag-port">Unknown</dd></div>
+                <div><dt>Last Sent</dt><dd id="diag-last-sent">Unknown</dd></div>
+                <div><dt>Last Reply</dt><dd id="diag-last-reply">Unknown</dd></div>
+                <div><dt>Database</dt><dd id="diag-db">Unknown</dd></div>
+              </dl>
+            </section>
+          </section>
+
+          <section class="screen" id="settings">
+            <div class="screen-head">
+              <div>
+                <h2>Settings</h2>
+                <p>Configure system, station sync, and operator information.</p>
+              </div>
+              <button class="primary-button" id="save-settings" type="button">Save Settings</button>
+            </div>
+
+            <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+              <button class="settings-tab active" data-settings-tab="gateway" type="button" role="tab" aria-selected="true">Gateway Settings</button>
+              <button class="settings-tab" data-settings-tab="station-sync" type="button" role="tab" aria-selected="false">CTAS Station Data Sync</button>
+              <button class="settings-tab" data-settings-tab="about-info" type="button" role="tab" aria-selected="false">About Information</button>
+              <button class="settings-tab" data-settings-tab="user-profiles" type="button" role="tab" aria-selected="false">User Profiles</button>
+            </div>
+
+            <div class="settings-tab-panels">
+              <section class="settings-tab-panel active" data-settings-panel="gateway">
+              <form class="form-panel compact settings-connection-form">
+                <label class="field"><span>Gateway Type</span><select id="gateway-mode"><option value="legacy">Legacy Gateway</option><option value="v2">Gateway V2 with Inbox</option></select></label>
+                <label class="field"><span>ADB Path</span><input id="adb-path" value="adb"></label>
+                <label class="field"><span>Desktop Port</span><input id="desktop-port" type="number" value="8787" min="1" max="65535"></label>
+                <label class="field"><span>Android Port</span><input id="android-port" type="number" value="8080" min="1" max="65535"></label>
+                <label class="field"><span>Gateway Host</span><input id="gateway-host" value="127.0.0.1"></label>
+                <label class="field"><span>Device Serial</span><input id="device-serial" placeholder="Auto"></label>
+                <label class="field"><span>Gateway SIM Number</span><input id="gateway-sim-number" type="tel" placeholder="Auto-detected if blank"></label>
+                <label class="field"><span>Theme</span><select id="theme-mode"><option value="light">Light Mode</option><option value="dark">Dark Mode</option><option value="modern">Modern Sidebar</option><option value="ocean">Ocean Blue</option><option value="slate">Slate Dark</option><option value="contrast">High Contrast</option><option value="soft-gray">Soft Gray</option></select></label>
+                <div class="settings-screensaver-control">
+                  <label class="toggle-control"><input id="screensaver-enabled" type="checkbox"> Enable CTAS activation guide after 10 minutes of inactivity</label>
+                  <button class="secondary-button" id="preview-ctas-screensaver" type="button">Preview Guide</button>
+                </div>
+                <label class="field"><span>Security Token</span><input id="security-token" type="password" placeholder="Gateway token"></label>
+                <label class="field"><span>Message Limit</span><input id="max-message-length" type="number" value="480" min="1" max="2000"></label>
+                <label class="field"><span>Request Timeout (ms)</span><input id="request-timeout-ms" type="number" value="5000" min="1000" step="500"></label>
+                <div class="button-column">
+                  <button class="secondary-button" id="test-adb" type="button">Test ADB Connection</button>
+                  <button class="secondary-button" id="start-forwarding" type="button">Start Port Forwarding</button>
+                  <button class="secondary-button" id="test-gateway" type="button">Test SMS Gateway</button>
+                  <button class="secondary-button" id="backup-database" type="button">Backup Database</button>
+                  <button class="secondary-button danger-button" id="restore-database" type="button">Restore Latest</button>
+                </div>
+              </form>
+              </section>
+
+              <section class="settings-tab-panel" data-settings-panel="station-sync">
+              <div class="panel station-sync-panel">
+                <h3>CTAS Station Data Sync</h3>
+                <p class="section-note">Check contacts_provinces.xlsx, compare it with the stations database, then apply only after review.</p>
+                <dl class="detail-list">
+                  <div><dt>Source File</dt><dd id="station-sync-source">Not checked</dd></div>
+                  <div><dt>Last Modified</dt><dd id="station-sync-modified">Unknown</dd></div>
+                </dl>
+                <div class="sync-summary-grid">
+                  <article><span>Total Rows</span><strong id="station-sync-total">0</strong></article>
+                  <article><span>New</span><strong id="station-sync-new">0</strong></article>
+                  <article><span>Updated</span><strong id="station-sync-updated">0</strong></article>
+                  <article><span>Unchanged</span><strong id="station-sync-unchanged">0</strong></article>
+                  <article><span>Invalid</span><strong id="station-sync-invalid">0</strong></article>
+                </div>
+                <div class="button-row">
+                  <button class="secondary-button" id="check-station-source" type="button">Check Source File</button>
+                  <button class="secondary-button" id="compare-station-source" type="button">Compare Data</button>
+                  <button class="primary-button" id="apply-station-source" type="button" disabled>Apply Updates</button>
+                </div>
+                <section class="station-sync-progress" id="station-sync-progress" aria-live="polite" hidden>
+                  <div class="station-sync-progress-head">
+                    <strong id="station-sync-progress-title">Updating CTAS station database...</strong>
+                    <span id="station-sync-progress-count">Preparing</span>
+                  </div>
+                  <div class="station-sync-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <span id="station-sync-progress-fill"></span>
+                  </div>
+                  <p id="station-sync-progress-detail">Please wait while the station source is applied.</p>
+                </section>
+                <p class="field-help" id="station-sync-status">No station sync check has been run.</p>
+                <div class="table-wrap station-sync-preview">
+                  <table>
+                    <thead><tr><th>Action</th><th>Station</th><th>Province / HUC / ICC</th><th>Region</th><th>Phone</th><th>Notes</th></tr></thead>
+                    <tbody id="station-sync-table-body">
+                      <tr><td class="empty-cell" colspan="5">Run Compare Data to preview station changes.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              </section>
+
+              <section class="settings-tab-panel" data-settings-panel="about-info">
+              <div class="panel">
+                <h3>About Information</h3>
+                <p class="section-note">These values appear in the About page and are saved with app settings.</p>
+                <form class="form-panel compact">
+                  <label class="field"><span>Application Name</span><input id="about-application-input" placeholder="Application name"></label>
+                  <label class="field"><span>Subtitle</span><input id="about-subtitle-input" placeholder="Application subtitle"></label>
+                  <label class="field"><span>Description</span><textarea id="about-description-input" rows="3" placeholder="Short system description"></textarea></label>
+                  <label class="field"><span>Version</span><input id="about-version-input" placeholder="1.0.0"></label>
+                  <label class="field"><span>Developed By</span><input id="about-developed-by-input" placeholder="Developed by"></label>
+                  <label class="field"><span>Developed For</span><input id="about-developed-for-input" placeholder="Developed for"></label>
+                  <label class="field"><span>Date Developed</span><input id="about-date-developed-input" placeholder="2026"></label>
+                  <label class="field"><span>Last Updated</span><input id="about-last-updated-input" placeholder="July 2026"></label>
+                </form>
+              </div>
+              </section>
+
+              <section class="settings-tab-panel" data-settings-panel="user-profiles">
+              <div class="panel">
+                <h3>User Profiles</h3>
+                <p class="section-note">Manage operator accounts, roles, status, and PIN codes.</p>
+                <div class="profile-summary">
+                  <div>
+                    <span>Signed In</span>
+                    <strong id="profile-current-operator">Admin</strong>
+                  </div>
+                  <div>
+                    <span>Role</span>
+                    <strong id="profile-current-role">Admin</strong>
+                  </div>
+                  <div>
+                    <span>Status</span>
+                    <strong id="profile-current-status">Active</strong>
+                  </div>
+                </div>
+                <form class="form-panel compact" id="user-role-form">
+                  <input id="user-role-id" type="hidden">
+                  <label class="field"><span>Name</span><input id="user-role-name" placeholder="Operator name"></label>
+                  <label class="field"><span>Role</span><select id="user-role-select"><option>Admin</option><option>Operator</option><option>Viewer</option></select></label>
+                  <label class="field"><span>Status</span><select id="user-role-status"><option>Active</option><option>Inactive</option></select></label>
+                  <label class="field"><span>PIN Code</span><input id="user-role-pin" type="password" inputmode="numeric" maxlength="12" placeholder="4-12 digits"></label>
+                  <p class="field-help">For existing users, leave PIN blank to keep the current PIN. New users without a PIN will use 1234 until changed.</p>
+                  <div class="button-row">
+                    <button class="secondary-button" id="new-user-role" type="button">New</button>
+                    <button class="secondary-button danger-button" id="delete-user-role" type="button">Delete</button>
+                    <button class="primary-button" id="save-user-role" type="submit">Save Profile</button>
+                  </div>
+                </form>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>PIN</th><th>Action</th></tr></thead>
+                    <tbody id="user-roles-table-body"></tbody>
+                  </table>
+                </div>
+              </div>
+              </section>
+            </div>
+            <div class="dashboard-refresh-row">
+              <button class="secondary-button" id="dashboard-refresh-status" type="button">Refresh Dashboard</button>
+            </div>
+
+          </section>
+
+          <section class="screen" id="about">
+            <div class="screen-head">
+              <div>
+                <h2>About</h2>
+                <p>System information and development details.</p>
+              </div>
+            </div>
+
+            <section class="panel about-hero">
+              <div class="about-brand">
+                <img class="about-logo" src="assets/dost-phivolcs-logo.svg" alt="DOST-PHIVOLCS logo">
+                <div>
+                  <h3 id="about-application-title">CTAS SMS Desktop</h3>
+                  <p id="about-subtitle">SMS-Based CTAS Activation Module</p>
+                </div>
+              </div>
+              <p id="about-description">
+                A desktop SMS control system for activating and deactivating Community Tsunami Alerting Stations
+                through an Android SMS gateway.
+              </p>
+            </section>
+
+            <div class="about-grid">
+              <section class="panel">
+                <h3>Application Details</h3>
+                <dl class="detail-list">
+                  <div><dt>Application</dt><dd id="about-application-detail">CTAS SMS Desktop</dd></div>
+                  <div><dt>Version</dt><dd id="about-version">1.0.0</dd></div>
+                  <div><dt>Developed By</dt><dd id="about-developed-by">DNC/DSS</dd></div>
+                  <div><dt>Developed For</dt><dd id="about-developed-for">DOST-PHIVOLCS / CTAS Operations</dd></div>
+                  <div><dt>Date Developed</dt><dd id="about-date-developed">2026</dd></div>
+                  <div><dt>Last Updated</dt><dd id="about-last-updated">July 2026</dd></div>
+                </dl>
+              </section>
+
+              <section class="panel">
+                <h3>Technology Stack</h3>
+                <dl class="detail-list">
+                  <div><dt>Desktop</dt><dd>Electron, JavaScript, HTML, CSS</dd></div>
+                  <div><dt>Database</dt><dd>SQLite</dd></div>
+                  <div><dt>Gateway</dt><dd>Android Gateway V2 with ADB forwarding</dd></div>
+                  <div><dt>Mapping</dt><dd>Leaflet provider tiles with OpenStreetMap/CARTO attribution</dd></div>
+                  <div><dt>Packaging</dt><dd>Electron Builder, NSIS installer, portable app</dd></div>
+                </dl>
+              </section>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <footer class="statusbar">
+        <span>Connection: USB ADB active</span>
+        <span id="last-action">Last action: Dashboard loaded</span>
+        <span id="clock">2026-06-03 02:35 PM</span>
+      </footer>
+    </div>
+
+    <section class="ctas-screensaver" id="ctas-screensaver" aria-modal="true" aria-labelledby="ctas-screensaver-title" role="dialog" hidden>
+      <div class="ctas-screensaver-card">
+        <p class="ctas-screensaver-kicker">CTAS SMS Desktop · Quick Guide</p>
+        <h1 id="ctas-screensaver-title">How to activate CTAS</h1>
+        <p class="ctas-screensaver-intro">This reminder appears after 10 minutes of inactivity. It is a visual tutorial only—no SMS is sent, queued, or scheduled from this guide.</p>
+        <div class="ctas-tutorial-progress" aria-live="polite"><span id="ctas-tutorial-step-label">Step 1 of 4</span><div><span id="ctas-tutorial-progress-fill"></span></div></div>
+        <ol class="ctas-screensaver-steps">
+          <li data-ctas-tutorial-step><strong>Optional: sign in for additional tools.</strong><span>Guest access can prepare CTAS commands; an authorized operator PIN is required before sending.</span><figure class="ctas-demo-screenshot ctas-demo-live-login"><img src="assets/tutorial/operator-login-dark.png" alt="Dark Operator Login screen for CTAS SMS Desktop"><figcaption>Step 1: To sign in, select the assigned operator and enter the PIN.</figcaption></figure></li>
+          <li data-ctas-tutorial-step><strong>Open the Activate CTAS workspace.</strong><span>Choose Activate CTAS from the application navigation.</span><div class="ctas-demo-window ctas-demo-app"><aside><b>Dashboard</b><b class="is-selected">Activate CTAS</b><b>Inbox</b><b>Stations</b></aside><main><h4>Activate CTAS</h4><p>Prepare an activation command for the selected CTAS stations.</p></main></div></li>
+          <li data-ctas-tutorial-step><strong>Select the recipient type and CTAS stations.</strong><span>Choose <b>Activate</b>, then search and add every CTAS station that must receive the command.</span><figure class="ctas-demo-screenshot"><img src="assets/tutorial/activate-ctas-workflow.png" alt="Activate CTAS screen showing Activate selected and three Pangasinan CTAS stations"><figcaption>Step 3: Select Activate and confirm the intended CTAS recipients.</figcaption></figure></li>
+          <li data-ctas-tutorial-step><strong>Select the CTAS stations.</strong><span>Search for the required province, municipality, or station, then add every intended CTAS recipient.</span><figure class="ctas-demo-screenshot"><img src="assets/tutorial/ctas-stations.png" alt="CTAS Stations search and selected recipient cards"><figcaption>Step 4: Review every selected CTAS station before continuing.</figcaption></figure></li>
+          <li data-ctas-tutorial-step><strong>Verify the selected area on the map.</strong><span>Confirm the highlighted boundary and all station markers. The example map shows three selected stations.</span><figure class="ctas-demo-screenshot ctas-demo-map-screenshot"><img src="assets/tutorial/selected-area-map.png" alt="Selected Area Map with highlighted area and three station markers"><figcaption>Step 5: Check the selected area map and station count.</figcaption></figure></li>
+          <li data-ctas-tutorial-step><strong>Review CTAS recipients and the message.</strong><span>Confirm the stations and activation command before selecting Activate.</span><div class="ctas-demo-window ctas-demo-review"><h4>Selected CTAS Stations <em>Selected recipients</em></h4><div>• Confirm each station shown in the recipient list</div><div>• Confirm the area and station count on the map</div><div>• Remove an incorrect recipient before activation</div><p>Message: <b>ALARM EWST ON</b></p></div></li>
+          <li data-ctas-tutorial-step><strong>Select Activate only after review.</strong><span>This opens the required final confirmation; it does not send immediately.</span><div class="ctas-demo-window ctas-demo-activate"><h4>Activation command is ready</h4><p>Recipients and message have been reviewed.</p><b class="ctas-demo-activate-button">Activate CTAS →</b><small>Demo button only</small></div></li>
+          <li data-ctas-tutorial-step><strong>Enter your PIN for final confirmation.</strong><span>In the live application, verify the command and countdown before the actual Send action.</span><div class="ctas-demo-window ctas-demo-pin"><h4>Confirm CTAS Activation</h4><label>Operator <span>CTAS Operator</span></label><label>PIN Code <span>****</span></label><b>Confirm</b><small>Tutorial only — no SMS is sent or queued.</small></div></li>
+        </ol>
+        <div class="ctas-screensaver-actions"><span>Animated demonstration only. Click, press any key, or choose Continue to return.</span><button class="primary-button" id="dismiss-ctas-screensaver" type="button">Continue working</button></div>
+      </div>
+    </section>
+
+    <dialog id="login-dialog" class="auth-dialog">
+      <form id="login-form" class="auth-card">
+        <h2>Operator Login</h2>
+        <p>Sign in to access additional tools and authorized actions.</p>
+        <label class="field">
+          <span>Operator</span>
+          <select id="login-operator"></select>
+        </label>
+        <label class="field">
+          <span>PIN Code</span>
+          <input id="login-pin" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" required>
+        </label>
+        <p class="auth-error" id="login-error" hidden></p>
+        <button class="primary-button" id="login-submit" type="submit">Log in</button>
+        <button class="secondary-button" id="login-cancel" type="button">Cancel</button>
+      </form>
+    </dialog>
+
+    <dialog id="advisory-dialog" class="advisory-dialog">
+      <form method="dialog" class="preview-dialog-form">
+        <div class="dialog-head"><div><h2>Tsunami Warning issued to the following Provinces:</h2></div><button class="dialog-close" value="cancel" aria-label="Close">×</button></div>
+        <p id="advisory-summary"></p>
+        <div class="advisory-map-wrap"><div id="advisory-mini-map" aria-label="Map of CTAS stations in warning provinces"></div></div>
+        <div class="advisory-result-grid"><section><h3>Provinces with CTAS</h3><ul id="advisory-covered-list"></ul></section><section><h3>Provinces without CTAS</h3><ul id="advisory-uncovered-list"></ul></section></div>
+        <div class="dialog-actions"><button class="secondary-button" value="cancel">Cancel</button><button class="primary-button" id="advisory-apply" value="default">Select CTAS Stations</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="sensitive-action-dialog" class="auth-dialog">
+      <form id="sensitive-action-form" class="auth-card">
+        <h2 id="sensitive-action-title">Confirm Action</h2>
+        <p id="sensitive-action-detail">Enter your operator PIN to continue.</p>
+        <label class="field">
+          <span>Operator</span>
+          <select id="sensitive-action-operator" required></select>
+        </label>
+        <label class="field">
+          <span>PIN Code</span>
+          <input id="sensitive-action-pin" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" required>
+        </label>
+        <p class="auth-error" id="sensitive-action-error" hidden></p>
+        <div class="button-row">
+          <button class="secondary-button" id="sensitive-action-cancel" type="button">Cancel</button>
+          <button class="primary-button" id="sensitive-action-submit" type="submit">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="preview-dialog">
+      <form method="dialog" class="preview-dialog-form">
+        <div class="preview-head">
+          <div>
+            <h2>Review SMS Commands</h2>
+            <p id="preview-mode">Confirm recipients and command payload before sending.</p>
+          </div>
+        </div>
+        <div class="preview-warning" id="preview-warning" hidden></div>
+        <div class="preview-summary-grid">
+          <article>
+            <span>Total Recipients</span>
+            <strong id="preview-total">0</strong>
+          </article>
+          <article>
+            <span>Mode</span>
+            <strong id="preview-mode-card">Activate</strong>
+          </article>
+        </div>
+        <section class="preview-command-panel">
+          <h3>Command Summary</h3>
+          <div class="preview-command-list" id="preview-command-list"></div>
+        </section>
+        <section class="preview-recipient-panel">
+          <h3>Recipient Details</h3>
+          <div class="preview-table-wrap">
+            <table>
+              <thead>
+                <tr><th>Station / Recipient</th><th>Province / HUC / ICC</th><th>Region</th><th>Phone</th><th>Command</th></tr>
+              </thead>
+              <tbody id="preview-recipient"></tbody>
+            </table>
+          </div>
+        </section>
+        <p class="preview-message-note" id="preview-message"></p>
+        <section class="activation-safety-delay" id="activation-safety-delay" hidden>
+          <div>
+            <strong id="activation-safety-title">Activation safety delay</strong>
+            <p id="activation-safety-detail">Sending will begin after the countdown unless cancelled.</p>
+          </div>
+          <span id="activation-safety-count">5</span>
+        </section>
+        <section class="preview-send-progress" id="preview-send-progress" aria-live="polite" hidden>
+          <div class="preview-send-progress-head">
+            <strong id="preview-send-progress-title">Sending SMS...</strong>
+            <span id="preview-send-progress-count">0 of 0</span>
+          </div>
+          <div class="preview-send-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="preview-send-progress-fill"></span>
+          </div>
+          <p id="preview-send-progress-detail">Preparing gateway request.</p>
+        </section>
+        <div class="button-row">
+          <button class="secondary-button" id="preview-cancel" value="cancel">Cancel</button>
+          <button class="secondary-button" id="export-activation-report" type="button" hidden>Print Report</button>
+          <button class="primary-button" id="confirm-send" type="button" value="send">Send</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="contact-dialog">
+      <form id="contact-form">
+        <h2 id="contact-dialog-title">Add Station</h2>
+        <input id="contact-id" type="hidden">
+        <label class="field">
+          <span>Station Name</span>
+          <input id="contact-name" required autocomplete="name">
+        </label>
+        <label class="field">
+          <span>Phone Number</span>
+          <input id="contact-phone" type="tel" required pattern="(09[0-9]{9}|\+639[0-9]{9})" maxlength="13" placeholder="09171234567">
+          <small>Use 09XXXXXXXXX or +639XXXXXXXXX format.</small>
+        </label>
+        <div class="form-split">
+          <label class="field">
+            <span>Province / HUC / ICC</span>
+            <select id="contact-station" required>
+              <option value="">Select Province / HUC / ICC</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Region</span>
+            <input id="contact-region" placeholder="Region III">
+          </label>
+        </div>
+        <div class="form-split">
+          <label class="field">
+            <span>Municipality</span>
+            <input id="contact-municipality" placeholder="Bolinao">
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select id="contact-status">
+              <option>Active</option>
+              <option>Inactive</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-split">
+          <label class="field">
+            <span>Activate Command</span>
+            <input id="contact-role" placeholder="ALARM EWST ON">
+          </label>
+          <label class="field">
+            <span>Deactivate Command</span>
+            <input id="contact-deactivate-command" placeholder="ALARM EWST OFF">
+          </label>
+        </div>
+        <div class="form-split">
+          <label class="field">
+            <span>Latitude</span>
+            <input id="contact-group" inputmode="decimal" pattern="-?[0-9]+(\.[0-9]{1,5})?" title="Use a number with up to 5 decimal places." placeholder="14.59950">
+            <small>Maximum 5 decimal places.</small>
+          </label>
+          <label class="field">
+            <span>Longitude</span>
+            <input id="contact-longitude" inputmode="decimal" pattern="-?[0-9]+(\.[0-9]{1,5})?" title="Use a number with up to 5 decimal places." placeholder="120.98420">
+            <small>Maximum 5 decimal places.</small>
+          </label>
+        </div>
+        <div class="button-row">
+          <button class="secondary-button" id="cancel-contact" type="button">Cancel</button>
+          <button class="primary-button" id="save-contact" type="submit">Save Station</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
+    <script src="app.js?v=20260629-settings-save-only"></script>
+  </body>
+</html>
